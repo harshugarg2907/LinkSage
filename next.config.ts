@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  transpilePackages: ['@firebase/auth', 'firebase'],
 };
 
 export default nextConfig;
