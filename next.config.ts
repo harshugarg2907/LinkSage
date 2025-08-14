@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack: (config, { isServer }) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@firebase/auth': require.resolve(
+        'firebase/auth'
+      ),
+    };
+    return config;
+  },
 };
 
 export default nextConfig;
