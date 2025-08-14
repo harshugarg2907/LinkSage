@@ -1,3 +1,4 @@
+
 import {
   addDoc,
   collection,
@@ -8,6 +9,7 @@ import {
   where,
   orderBy,
   serverTimestamp,
+  updateDoc,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import type { Bookmark } from "@/types";
@@ -61,5 +63,17 @@ export async function deleteBookmark(bookmarkId: string) {
   } catch (error) {
     console.error("Error deleting bookmark: ", error);
     throw new Error("Failed to delete bookmark.");
+  }
+}
+
+export async function updateBookmarkOrder(bookmarkId: string, newOrder: number) {
+  try {
+    const bookmarkRef = doc(db, BOOKMARKS_COLLECTION, bookmarkId);
+    await updateDoc(bookmarkRef, {
+      order: newOrder,
+    });
+  } catch (error) {
+    console.error("Error updating bookmark order: ", error);
+    throw new Error("Failed to update bookmark order.");
   }
 }

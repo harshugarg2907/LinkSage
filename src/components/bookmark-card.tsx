@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -30,18 +31,33 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Link2, Trash2, Loader2 } from "lucide-react";
+import { Link2, Trash2, Loader2, GripVertical } from "lucide-react";
 import type { Bookmark } from "@/types";
 import { deleteBookmark } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 type BookmarkCardProps = {
   bookmark: Bookmark;
   onBookmarkDeleted: () => void;
+  draggedBookmark: Bookmark | null;
+  onDragStart: (bookmark: Bookmark) => void;
+  onDragEnd: () => void;
+  onDrop: (targetBookmark: Bookmark) => void;
+  isDraggable: boolean;
 };
 
-export function BookmarkCard({ bookmark, onBookmarkDeleted }: BookmarkCardProps) {
+export function BookmarkCard({
+  bookmark,
+  onBookmarkDeleted,
+  draggedBookmark,
+  onDragStart,
+  onDragEnd,
+  onDrop,
+  isDraggable,
+}: BookmarkCardProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const { toast } = useToast();
 
   const handleDelete = async () => {
@@ -63,10 +79,50 @@ export function BookmarkCard({ bookmark, onBookmarkDeleted }: BookmarkCardProps)
     }
   };
 
+  const isDragging = draggedBookmark?.id === bookmark.id;
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!isDraggable || isDragging) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!isDraggable || isDragging) return;
+    e.preventDefault();
+    onDrop(bookmark);
+    setIsDragOver(false);
+  };
+
   return (
-    <Card className="flex flex-col">
+    <Card
+      draggable={isDraggable}
+      onDragStart={() => isDraggable && onDragStart(bookmark)}
+      onDragEnd={onDragEnd}
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      className={cn(
+        "flex flex-col transition-all duration-200",
+        isDraggable ? "cursor-grab" : "",
+        isDragging
+          ? "opacity-30 scale-95 cursor-grabbing"
+          : "opacity-100 scale-100",
+        isDragOver ? "ring-2 ring-primary ring-offset-2" : ""
+      )}
+    >
       <CardHeader>
-        <div className="flex items-start gap-4">
+        <div className="flex items-start gap-3">
+          {isDraggable && (
+            <span className="text-muted-foreground pt-1 touch-none">
+              <GripVertical className="h-5 w-5" />
+            </span>
+          )}
           <Image
             src={bookmark.faviconUrl}
             alt={`${bookmark.title} favicon`}

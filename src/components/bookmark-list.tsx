@@ -1,3 +1,4 @@
+
 "use client";
 
 import { BookmarkCard } from "./bookmark-card";
@@ -7,10 +8,23 @@ import { Frown } from "lucide-react";
 type BookmarkListProps = {
   bookmarks: Bookmark[];
   onBookmarkDeleted: () => void;
+  draggedBookmark: Bookmark | null;
+  onDragStart: (bookmark: Bookmark) => void;
+  onDragEnd: () => void;
+  onDrop: (targetBookmark: Bookmark) => void;
+  isFiltered: boolean;
 };
 
-export function BookmarkList({ bookmarks, onBookmarkDeleted }: BookmarkListProps) {
-  if (bookmarks.length === 0) {
+export function BookmarkList({ 
+  bookmarks, 
+  onBookmarkDeleted,
+  draggedBookmark,
+  onDragStart,
+  onDragEnd,
+  onDrop,
+  isFiltered,
+}: BookmarkListProps) {
+  if (bookmarks.length === 0 && !isFiltered) {
     return (
       <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed bg-card p-12 text-center">
         <Frown className="mx-auto h-12 w-12 text-muted-foreground" />
@@ -24,7 +38,16 @@ export function BookmarkList({ bookmarks, onBookmarkDeleted }: BookmarkListProps
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {bookmarks.map((bookmark) => (
-        <BookmarkCard key={bookmark.id} bookmark={bookmark} onBookmarkDeleted={onBookmarkDeleted} />
+        <BookmarkCard 
+          key={bookmark.id} 
+          bookmark={bookmark} 
+          onBookmarkDeleted={onBookmarkDeleted} 
+          draggedBookmark={draggedBookmark}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDrop={onDrop}
+          isDraggable={!isFiltered}
+        />
       ))}
     </div>
   );

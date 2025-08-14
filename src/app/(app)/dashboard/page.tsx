@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -5,11 +6,12 @@ import { BookmarkList } from "@/components/bookmark-list";
 import { AddBookmarkDialog } from "@/components/add-bookmark-dialog";
 import { TagFilter } from "@/components/tag-filter";
 import { useAuth } from "@/lib/auth";
-import { getBookmarks } from "@/lib/firestore";
+import { getBookmarks, updateBookmarkOrder } from "@/lib/firestore";
 import type { Bookmark } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Frown } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -17,6 +19,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [draggedBookmark, setDraggedBookmark] = useState<Bookmark | null>(null);
+  const { toast } = useToast();
 
   const fetchBookmarks = async () => {
     if (!user) return;
@@ -58,6 +62,65 @@ export default function DashboardPage() {
     fetchBookmarks();
   };
 
+  const handleDragStart = (bookmark: Bookmark) => {
+    setDraggedBookmark(bookmark);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedBookmark(null);
+  };
+
+  const handleDrop = async (targetBookmark: Bookmark) => {
+    if (!draggedBookmark || draggedBookmark.id === targetBookmark.id) {
+      setDraggedBookmark(null);
+      return;
+    }
+
+    const originalBookmarks = [...bookmarks];
+    
+    const draggedIndex = bookmarks.findIndex((b) => b.id === draggedBookmark.id);
+    const targetIndex = bookmarks.findIndex((b) => b.id === targetBookmark.id);
+
+    if (draggedIndex === -1 || targetIndex === -1) {
+      setDraggedBookmark(null);
+      return;
+    }
+
+    const reorderedBookmarks = [...bookmarks];
+    const [draggedItem] = reorderedBookmarks.splice(draggedIndex, 1);
+    reorderedBookmarks.splice(targetIndex, 0, draggedItem);
+    setBookmarks(reorderedBookmarks);
+
+    const itemAfter = reorderedBookmarks[targetIndex - 1];
+    const itemBefore = reorderedBookmarks[reorderedBookmarks.findIndex(b => b.id === draggedItem.id) + 1];
+
+    let newOrder;
+    if (itemAfter && itemBefore) {
+      newOrder = (itemAfter.order + itemBefore.order) / 2;
+    } else if (itemAfter) {
+      newOrder = itemAfter.order - 1000;
+    } else if (itemBefore) {
+      newOrder = itemBefore.order + 1000;
+    } else {
+      newOrder = Date.now();
+    }
+
+    try {
+      await updateBookmarkOrder(draggedBookmark.id, newOrder);
+      setBookmarks(prev => prev.map(b => b.id === draggedBookmark.id ? {...b, order: newOrder} : b));
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Reorder failed",
+        description: "Could not save the new link order.",
+      });
+      setBookmarks(originalBookmarks);
+    } finally {
+      setDraggedBookmark(null);
+    }
+  };
+
+
   return (
     <div className="container mx-auto p-4 md:p-8">
       <div className="flex flex-col items-start justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center">
@@ -94,7 +157,15 @@ export default function DashboardPage() {
           </Alert>
         )}
         {!loading && !error && (
-          <BookmarkList bookmarks={filteredBookmarks} onBookmarkDeleted={onBookmarkDeleted} />
+          <BookmarkList 
+            bookmarks={filteredBookmarks} 
+            onBookmarkDeleted={onBookmarkDeleted}
+            draggedBookmark={draggedBookmark}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDrop={handleDrop}
+            isFiltered={!!activeTag}
+          />
         )}
          {!loading && !error && filteredBookmarks.length === 0 && bookmarks.length > 0 && (
            <div className="mt-16 text-center">
