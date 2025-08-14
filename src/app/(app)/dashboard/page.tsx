@@ -1,0 +1,108 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import { BookmarkList } from "@/components/bookmark-list";
+import { AddBookmarkDialog } from "@/components/add-bookmark-dialog";
+import { TagFilter } from "@/components/tag-filter";
+import { useAuth } from "@/lib/auth";
+import { getBookmarks } from "@/lib/firestore";
+import type { Bookmark } from "@/types";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Frown } from "lucide-react";
+
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+
+  const fetchBookmarks = async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const userBookmarks = await getBookmarks(user.uid);
+      setBookmarks(userBookmarks);
+    } catch (e) {
+      setError("Failed to fetch your bookmarks. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookmarks();
+  }, [user]);
+
+  const allTags = useMemo(() => {
+    const tags = new Set<string>();
+    bookmarks.forEach((bookmark) => {
+      bookmark.tags.forEach((tag) => tags.add(tag));
+    });
+    return Array.from(tags).sort();
+  }, [bookmarks]);
+
+  const filteredBookmarks = useMemo(() => {
+    if (!activeTag) return bookmarks;
+    return bookmarks.filter((bookmark) => bookmark.tags.includes(activeTag));
+  }, [bookmarks, activeTag]);
+
+  const onBookmarkAdded = () => {
+    fetchBookmarks();
+    setActiveTag(null);
+  };
+  
+  const onBookmarkDeleted = () => {
+    fetchBookmarks();
+  };
+
+  return (
+    <div className="container mx-auto p-4 md:p-8">
+      <div className="flex flex-col items-start justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Your Links</h1>
+          <p className="text-muted-foreground">
+            All your saved links in one place.
+          </p>
+        </div>
+        <AddBookmarkDialog onBookmarkAdded={onBookmarkAdded} />
+      </div>
+
+      <div className="mt-6">
+        <TagFilter
+          tags={allTags}
+          activeTag={activeTag}
+          onTagClick={setActiveTag}
+        />
+      </div>
+
+      <div className="mt-8">
+        {loading && (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {[...Array(3)].map((_, i) => (
+              <Skeleton key={i} className="h-48 rounded-lg" />
+            ))}
+          </div>
+        )}
+        {error && (
+          <Alert variant="destructive">
+             <Frown className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {!loading && !error && (
+          <BookmarkList bookmarks={filteredBookmarks} onBookmarkDeleted={onBookmarkDeleted} />
+        )}
+         {!loading && !error && filteredBookmarks.length === 0 && bookmarks.length > 0 && (
+           <div className="mt-16 text-center">
+            <h3 className="text-xl font-semibold">No links found</h3>
+            <p className="text-muted-foreground">No links match the tag "{activeTag}".</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
