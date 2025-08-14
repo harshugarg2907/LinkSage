@@ -1,4 +1,4 @@
-import { initializeApp, getApp, FirebaseApp } from "firebase/app";
+import { initializeApp, getApp, getApps, FirebaseApp } from "firebase/app";
 import { getAuth, Auth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 
@@ -12,10 +12,10 @@ const firebaseConfig = {
 };
 
 let app: FirebaseApp;
-try {
-  app = getApp();
-} catch (e) {
+if (!getApps().length) {
   app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
 }
 
 const auth: Auth = getAuth(app);
