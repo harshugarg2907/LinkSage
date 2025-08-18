@@ -6,7 +6,6 @@ import {
   doc,
   getDocs,
   query,
-  where,
   orderBy,
   serverTimestamp,
   updateDoc,
@@ -17,7 +16,6 @@ import type { Bookmark } from "@/types";
 const BOOKMARKS_COLLECTION = "bookmarks";
 
 export async function addBookmark(
-  userId: string,
   data: {
     url: string;
     title: string;
@@ -28,10 +26,10 @@ export async function addBookmark(
 ) {
   try {
     const docRef = await addDoc(collection(db, BOOKMARKS_COLLECTION), {
-      userId,
       ...data,
       createdAt: serverTimestamp(),
       order: Date.now(),
+      userId: "public-user", // Keep for data consistency
     });
     return docRef.id;
   } catch (error) {
@@ -40,11 +38,10 @@ export async function addBookmark(
   }
 }
 
-export async function getBookmarks(userId: string): Promise<Bookmark[]> {
+export async function getBookmarks(): Promise<Bookmark[]> {
   try {
     const q = query(
       collection(db, BOOKMARKS_COLLECTION),
-      where("userId", "==", userId),
       orderBy("order", "desc")
     );
     const querySnapshot = await getDocs(q);

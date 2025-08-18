@@ -38,9 +38,6 @@ type AddBookmarkDialogProps = {
   onBookmarkAdded: () => void;
 };
 
-// A default user ID for the public version of the app.
-const PUBLIC_USER_ID = "public-user";
-
 export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -70,7 +67,7 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
       const domain = new URL(values.url).hostname;
       const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 
-      await addBookmark(PUBLIC_USER_ID, {
+      await addBookmark({
         url: values.url,
         title: values.title,
         summary: summaryResult.summary,

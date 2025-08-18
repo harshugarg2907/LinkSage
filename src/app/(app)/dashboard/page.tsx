@@ -12,9 +12,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Frown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-// A default user ID for the public version of the app.
-const PUBLIC_USER_ID = "public-user";
-
 export default function DashboardPage() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +24,7 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const userBookmarks = await getBookmarks(PUBLIC_USER_ID);
+      const userBookmarks = await getBookmarks();
       setBookmarks(userBookmarks);
     } catch (e) {
       setError("Failed to fetch your bookmarks. Please try again later.");
