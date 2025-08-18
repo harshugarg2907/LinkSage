@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Loader2, Plus } from "lucide-react";
-import { useAuth } from "@/lib/auth";
 import { addBookmark } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { summarizeUrl } from "@/ai/flows/summarize-url";
@@ -39,10 +38,12 @@ type AddBookmarkDialogProps = {
   onBookmarkAdded: () => void;
 };
 
+// A default user ID for the public version of the app.
+const PUBLIC_USER_ID = "public-user";
+
 export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -55,14 +56,6 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) {
-      toast({
-        variant: "destructive",
-        title: "Not Authenticated",
-        description: "You must be logged in to add a bookmark.",
-      });
-      return;
-    }
     setLoading(true);
 
     try {
@@ -77,7 +70,7 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
       const domain = new URL(values.url).hostname;
       const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 
-      await addBookmark(user.uid, {
+      await addBookmark(PUBLIC_USER_ID, {
         url: values.url,
         title: values.title,
         summary: summaryResult.summary,

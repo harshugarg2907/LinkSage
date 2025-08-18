@@ -5,7 +5,6 @@ import { useState, useEffect, useMemo } from "react";
 import { BookmarkList } from "@/components/bookmark-list";
 import { AddBookmarkDialog } from "@/components/add-bookmark-dialog";
 import { TagFilter } from "@/components/tag-filter";
-import { useAuth } from "@/lib/auth";
 import { getBookmarks, updateBookmarkOrder } from "@/lib/firestore";
 import type { Bookmark } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,8 +12,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Frown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+// A default user ID for the public version of the app.
+const PUBLIC_USER_ID = "public-user";
+
 export default function DashboardPage() {
-  const { user } = useAuth();
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,11 +24,10 @@ export default function DashboardPage() {
   const { toast } = useToast();
 
   const fetchBookmarks = async () => {
-    if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const userBookmarks = await getBookmarks(user.uid);
+      const userBookmarks = await getBookmarks(PUBLIC_USER_ID);
       setBookmarks(userBookmarks);
     } catch (e) {
       setError("Failed to fetch your bookmarks. Please try again later.");
@@ -38,7 +38,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchBookmarks();
-  }, [user]);
+  }, []);
 
   const allTags = useMemo(() => {
     const tags = new Set<string>();
