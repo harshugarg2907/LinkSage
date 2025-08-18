@@ -16,20 +16,13 @@ import type { Bookmark } from "@/types";
 const BOOKMARKS_COLLECTION = "bookmarks";
 
 export async function addBookmark(
-  data: {
-    url: string;
-    title: string;
-    summary: string;
-    tags: string[];
-    faviconUrl: string;
-  }
+  data: Omit<Bookmark, "id" | "createdAt" | "order">
 ) {
   try {
     const docRef = await addDoc(collection(db, BOOKMARKS_COLLECTION), {
       ...data,
       createdAt: serverTimestamp(),
       order: Date.now(),
-      userId: "public-user", // Keep for data consistency
     });
     return docRef.id;
   } catch (error) {

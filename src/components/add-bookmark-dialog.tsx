@@ -26,7 +26,6 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Plus } from "lucide-react";
 import { addBookmark } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { summarizeUrl } from "@/ai/flows/summarize-url";
 
 const formSchema = z.object({
   url: z.string().url({ message: "Please enter a valid URL." }),
@@ -56,8 +55,6 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
     setLoading(true);
 
     try {
-      const summaryResult = await summarizeUrl({ url: values.url });
-
       const tagsArray =
         values.tags
           ?.split(",")
@@ -70,14 +67,14 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
       await addBookmark({
         url: values.url,
         title: values.title,
-        summary: summaryResult.summary,
+        summary: "AI summary is currently unavailable.",
         tags: tagsArray,
         faviconUrl,
       });
 
       toast({
         title: "Bookmark Added",
-        description: "Your link has been saved and summarized.",
+        description: "Your link has been saved.",
       });
 
       onBookmarkAdded();
@@ -106,7 +103,7 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
         <DialogHeader>
           <DialogTitle>Add a new link</DialogTitle>
           <DialogDescription>
-            Save a link and we'll generate an AI summary for you.
+            Save a new link to your collection.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
