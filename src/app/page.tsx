@@ -1,11 +1,15 @@
+"use client";
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { LandingHeader } from '@/components/landing-header';
 import { LandingFooter } from '@/components/landing-footer';
 import { Bookmark, Sparkles, Zap } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function HomePage() {
+  const { user } = useAuth();
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <LandingHeader />
@@ -19,12 +23,20 @@ export default function HomePage() {
             summarize web pages, so you can remember what's important.
           </p>
           <div className="mt-8 flex justify-center gap-4">
-            <Button asChild size="lg">
-              <Link href="/signup">Get Started for Free</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/signin">Sign In</Link>
-            </Button>
+            {user ? (
+              <Button asChild size="lg">
+                <Link href="/dashboard">Go to Your Dashboard</Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild size="lg">
+                  <Link href="/signup">Get Started for Free</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/signin">Sign In</Link>
+                </Button>
+              </>
+            )}
           </div>
         </section>
 
