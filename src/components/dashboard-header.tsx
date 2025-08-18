@@ -1,3 +1,4 @@
+
 "use client";
 
 import { signOut } from "firebase/auth";
@@ -17,12 +18,14 @@ export function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between">
-        <Logo />
-        <div className="flex items-center gap-4">
+      <div className="container flex h-16 items-center">
+        <div className="mr-auto flex items-center">
+           <Logo />
+        </div>
+        <div className="flex items-center gap-2">
           <ThemeToggle />
           {user && (
-            <Button variant="ghost" size="icon" onClick={handleSignOut}>
+            <Button variant="ghost" size="icon" onClick={handleSignOut} aria-label="Sign out">
               <LogOut className="h-5 w-5" />
             </Button>
           )}
