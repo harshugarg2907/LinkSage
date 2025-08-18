@@ -28,6 +28,7 @@ import { addBookmark } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { summarizeUrl } from "@/ai/flows/summarize-url";
+import { Textarea } from "./ui/textarea";
 
 const formSchema = z.object({
   url: z.string().url({ message: "Please enter a valid URL." }),
@@ -70,6 +71,9 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
     try {
       const result = await summarizeUrl({ url });
       form.setValue("summary", result.summary);
+      if (result.title) {
+        form.setValue("title", result.title);
+      }
       toast({
         title: "Summary Generated",
         description: "The AI summary has been added.",
@@ -135,7 +139,12 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen);
+      if (!isOpen) {
+        form.reset();
+      }
+    }}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="-ml-1 mr-2 h-4 w-4" />
@@ -182,14 +191,16 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
               name="summary"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>AI Summary</FormLabel>
-                  <FormControl>
-                     <Input placeholder="Click the magic wand to generate a summary" {...field} readOnly />
-                  </FormControl>
-                   <Button type="button" size="sm" variant="outline" onClick={handleSummarize} disabled={isSummarizing} className="mt-2">
+                   <div className="flex items-center justify-between">
+                    <FormLabel>AI Summary</FormLabel>
+                    <Button type="button" size="sm" variant="outline" onClick={handleSummarize} disabled={isSummarizing}>
                       {isSummarizing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                      Summarize
+                      {isSummarizing ? 'Summarizing...' : 'Generate'}
                     </Button>
+                  </div>
+                  <FormControl>
+                     <Textarea placeholder="Click the magic wand to generate a title and summary." {...field} readOnly={isSummarizing} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
