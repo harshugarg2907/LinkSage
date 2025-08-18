@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Frown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function DashboardPage() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
@@ -19,12 +20,14 @@ export default function DashboardPage() {
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [draggedBookmark, setDraggedBookmark] = useState<Bookmark | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const fetchBookmarks = async () => {
+    if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const userBookmarks = await getBookmarks();
+      const userBookmarks = await getBookmarks(user.uid);
       setBookmarks(userBookmarks);
     } catch (e) {
       setError("Failed to fetch your bookmarks. Please try again later.");
@@ -35,7 +38,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchBookmarks();
-  }, []);
+  }, [user]);
 
   const allTags = useMemo(() => {
     const tags = new Set<string>();

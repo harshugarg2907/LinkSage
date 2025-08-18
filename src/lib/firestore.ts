@@ -9,6 +9,7 @@ import {
   orderBy,
   serverTimestamp,
   updateDoc,
+  where,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import type { Bookmark } from "@/types";
@@ -16,11 +17,13 @@ import type { Bookmark } from "@/types";
 const BOOKMARKS_COLLECTION = "bookmarks";
 
 export async function addBookmark(
-  data: Omit<Bookmark, "id" | "createdAt" | "order">
+  data: Omit<Bookmark, "id" | "createdAt" | "order">,
+  userId: string
 ) {
   try {
     const docRef = await addDoc(collection(db, BOOKMARKS_COLLECTION), {
       ...data,
+      userId,
       createdAt: serverTimestamp(),
       order: Date.now(),
     });
@@ -31,10 +34,11 @@ export async function addBookmark(
   }
 }
 
-export async function getBookmarks(): Promise<Bookmark[]> {
+export async function getBookmarks(userId: string): Promise<Bookmark[]> {
   try {
     const q = query(
       collection(db, BOOKMARKS_COLLECTION),
+      where("userId", "==", userId),
       orderBy("order", "desc")
     );
     const querySnapshot = await getDocs(q);

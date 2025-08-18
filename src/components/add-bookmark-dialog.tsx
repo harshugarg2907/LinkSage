@@ -23,14 +23,17 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Wand2 } from "lucide-react";
 import { addBookmark } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { summarizeUrl } from "@/ai/flows/summarize-url";
 
 const formSchema = z.object({
   url: z.string().url({ message: "Please enter a valid URL." }),
   title: z.string().min(1, { message: "Title is required." }),
   tags: z.string().optional(),
+  summary: z.string().optional(),
 });
 
 type AddBookmarkDialogProps = {
@@ -40,7 +43,9 @@ type AddBookmarkDialogProps = {
 export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isSummarizing, setIsSummarizing] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -48,10 +53,48 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
       url: "",
       title: "",
       tags: "",
+      summary: "",
     },
   });
 
+  const handleSummarize = async () => {
+    const url = form.getValues("url");
+    if (!url) {
+      form.setError("url", {
+        type: "manual",
+        message: "Please enter a URL to summarize.",
+      });
+      return;
+    }
+    setIsSummarizing(true);
+    try {
+      const result = await summarizeUrl({ url });
+      form.setValue("summary", result.summary);
+      toast({
+        title: "Summary Generated",
+        description: "The AI summary has been added.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Summarization Failed",
+        description: "Could not generate a summary for this URL.",
+      });
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "You must be signed in to add a bookmark.",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -67,10 +110,10 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
       await addBookmark({
         url: values.url,
         title: values.title,
-        summary: "AI summary is currently unavailable.",
+        summary: values.summary || "No summary provided.",
         tags: tagsArray,
         faviconUrl,
-      });
+      }, user.uid);
 
       toast({
         title: "Bookmark Added",
@@ -103,7 +146,7 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
         <DialogHeader>
           <DialogTitle>Add a new link</DialogTitle>
           <DialogDescription>
-            Save a new link to your collection.
+            Save a new link to your collection. Click summarize to use AI.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -130,6 +173,23 @@ export function AddBookmarkDialog({ onBookmarkAdded }: AddBookmarkDialogProps) {
                   <FormControl>
                     <Input placeholder="My Awesome Link" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="summary"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>AI Summary</FormLabel>
+                  <FormControl>
+                     <Input placeholder="Click the magic wand to generate a summary" {...field} readOnly />
+                  </FormControl>
+                   <Button type="button" size="sm" variant="outline" onClick={handleSummarize} disabled={isSummarizing} className="mt-2">
+                      {isSummarizing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                      Summarize
+                    </Button>
                   <FormMessage />
                 </FormItem>
               )}
